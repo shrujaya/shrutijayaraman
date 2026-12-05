@@ -276,7 +276,7 @@ export const publications = [
   {
     year: '2024',
     title: 'TexAVi: Generating Stereoscopic VR Video Clips from Text Descriptions',
-    authors: ['V. Srihari', 'R. Bhavya', 'S. Jayaraman', 'V. M. A. Rajam'],
+    authors: ['S. Jayaraman', 'R. Bhavya', 'V. Srihari', 'V. M. A. Rajam'],
     self: 'S. Jayaraman',
     venue: 'IEEE CVMI 2024',
     url: 'https://doi.org/10.1109/CVMI61877.2024.10782691',
