@@ -1,0 +1,390 @@
+// Pixel-art icons in the same spirit as the avatar. Each sprite is a grid of
+// rows: 'X' is a full pixel in the current text colour, 'o' a half-tone pixel
+// (same colour, lighter), '.' is empty. 'a' to 'd' are extra colours set
+// from CSS with --px-a to --px-d (they fall back to the text colour), for the
+// few sprites that need more than one hue. Draw at a whole-number scale so
+// every pixel lands on the screen grid and stays crisp. The grids are fine (1-2px
+// pixels on screen) so the icons read as clean pixel art, not chunky blocks.
+
+const SPRITES = {
+  // Header mark: the site's eight-point star, filled from the original path.
+  star: [
+    '.............X.............',
+    '.............X.............',
+    '.............X.............',
+    '.............X.............',
+    '.............X.............',
+    '.............X.............',
+    '............XXX............',
+    '............XXX............',
+    '........X.XXXXXXX.X........',
+    '.........XXXXXXXXX.........',
+    '........XXXXXXXXXXX........',
+    '........XXXXXXXXXXX........',
+    '......XXXXXXXXXXXXXXX......',
+    'XXXXXXXXXXXXXXXXXXXXXXXXXXX',
+    '......XXXXXXXXXXXXXXX......',
+    '........XXXXXXXXXXX........',
+    '........XXXXXXXXXXX........',
+    '.........XXXXXXXXX.........',
+    '........X.XXXXXXX.X........',
+    '............XXX............',
+    '............XXX............',
+    '.............X.............',
+    '.............X.............',
+    '.............X.............',
+    '.............X.............',
+    '.............X.............',
+    '.............X.............',
+  ],
+  // Section markers, 24×24, drawn at 2px.
+  clock: [
+    '........................',
+    '.......XXXXXXXXXX.......',
+    '......XXXXXXXXXXXX......',
+    '....XXXX........XXXX....',
+    '...XXX............XXX...',
+    '...XX......XX......XX...',
+    '..XX.......XX.......XX..',
+    '.XXX.......XX.......XXX.',
+    '.XX........XX........XX.',
+    '.XX........XX........XX.',
+    '.XX........XX........XX.',
+    '.XX........XXXXXXX...XX.',
+    '.XX........XXXXXXX...XX.',
+    '.XX..................XX.',
+    '.XX..................XX.',
+    '.XX..................XX.',
+    '.XXX................XXX.',
+    '..XX................XX..',
+    '...XX..............XX...',
+    '...XXX............XXX...',
+    '....XXXX........XXXX....',
+    '......XXXXXXXXXXXX......',
+    '.......XXXXXXXXXX.......',
+    '........................',
+  ],
+  briefcase: [
+    '........................',
+    '........................',
+    '........XXXXXXXX........',
+    '........XXXXXXXX........',
+    '........XX....XX........',
+    '........XX....XX........',
+    'XXXXXXXXXXXXXXXXXXXXXXXX',
+    'XXXXXXXXXXXXXXXXXXXXXXXX',
+    'XX....................XX',
+    'XX....................XX',
+    'XX........oooo........XX',
+    'XX........oooo........XX',
+    'XXXXXXXXXXooooXXXXXXXXXX',
+    'XXXXXXXXXXooooXXXXXXXXXX',
+    'XX........oooo........XX',
+    'XX........oooo........XX',
+    'XX....................XX',
+    'XX....................XX',
+    'XX....................XX',
+    'XX....................XX',
+    'XXXXXXXXXXXXXXXXXXXXXXXX',
+    'XXXXXXXXXXXXXXXXXXXXXXXX',
+    '........................',
+    '........................',
+  ],
+  terminal: [
+    '........................',
+    '........................',
+    'XXXXXXXXXXXXXXXXXXXXXXXX',
+    'XXXXXXXXXXXXXXXXXXXXXXXX',
+    'XX....................XX',
+    'XX....................XX',
+    'XX..XX................XX',
+    'XX...XX...............XX',
+    'XX....XX..............XX',
+    'XX.....XX.............XX',
+    'XX.....XX.............XX',
+    'XX....XX..............XX',
+    'XX...XX...XXXXXX......XX',
+    'XX..XX....XXXXXX......XX',
+    'XX....................XX',
+    'XX....................XX',
+    'XXXXXXXXXXXXXXXXXXXXXXXX',
+    'XXXXXXXXXXXXXXXXXXXXXXXX',
+    '..........XXXX..........',
+    '..........XXXX..........',
+    '......XXXXXXXXXXXX......',
+    '......XXXXXXXXXXXX......',
+    '........................',
+    '........................',
+  ],
+  // Research section: a page with a folded corner and lines of text.
+  paper: [
+    '........................',
+    '........................',
+    '....XXXXXXXXXXX.........',
+    '....XXXXXXXXXXXX........',
+    '....XX.......XXXX.......',
+    '....XX.......XX.XX......',
+    '....XX.......XX..XX.....',
+    '....XX.......XXXXXXX....',
+    '....XX.......XXXXXXX....',
+    '....XX............XX....',
+    '....XX..oooooooo..XX....',
+    '....XX..oooooooo..XX....',
+    '....XX............XX....',
+    '....XX..oooooooo..XX....',
+    '....XX..oooooooo..XX....',
+    '....XX............XX....',
+    '....XX..oooooo....XX....',
+    '....XX..oooooo....XX....',
+    '....XX............XX....',
+    '....XX............XX....',
+    '....XXXXXXXXXXXXXXXX....',
+    '....XXXXXXXXXXXXXXXX....',
+    '........................',
+    '........................',
+  ],
+  // Envelope for the contact panel, flap in the half-tone.
+  mail: [
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '..XXXXXXXXXXXXXXXXXXXX..',
+    '..XXXXXXXXXXXXXXXXXXXX..',
+    '..XXXooooooooooooooXXX..',
+    '..XX.XXooooooooooXX.XX..',
+    '..XX..XXooooooooXX..XX..',
+    '..XX...XXooooooXX...XX..',
+    '..XX....XXooooXX....XX..',
+    '..XX.....XXooXX.....XX..',
+    '..XX......XXXX......XX..',
+    '..XX.......XX.......XX..',
+    '..XX................XX..',
+    '..XX................XX..',
+    '..XX................XX..',
+    '..XX................XX..',
+    '..XXXXXXXXXXXXXXXXXXXX..',
+    '..XXXXXXXXXXXXXXXXXXXX..',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+  ],
+  // Project icons, 24×24, drawn at 1px.
+  chat: [
+    '........................',
+    '........................',
+    '..XXXXXXXXXXXXXXXXXXXX..',
+    '.XXXXXXXXXXXXXXXXXXXXXX.',
+    '.XX..................XX.',
+    'XX....................XX',
+    'XX....................XX',
+    'XX....................XX',
+    'XX....XX...XX...XX....XX',
+    'XX....XX...XX...XX....XX',
+    'XX....XX...XX...XX....XX',
+    'XX....................XX',
+    'XX....................XX',
+    'XX....................XX',
+    '.XX..................XX.',
+    '.XXXXXXXXXXXXXXXXXXXXXX.',
+    '..XXXXXXXXXXXXXXXXXXXX..',
+    '....XXXXXX..............',
+    '....XXXX................',
+    '....XXX.................',
+    '....XX..................',
+    '....X...................',
+    '........................',
+    '........................',
+  ],
+  branch: [
+    '........................',
+    '....XXX..........XXX....',
+    '...XXXXX........XXXXX...',
+    '..XX...XX......XX...XX..',
+    '..XX...XX......XX...XX..',
+    '..XX...XX......XX...XX..',
+    '...XXXXX........XXXXX...',
+    '....XXX..........XXX....',
+    '.....X............X.....',
+    '.....X...........XX.....',
+    '.....X..........XXX.....',
+    '.....X..........XX......',
+    '.....X.....XXXXXX.......',
+    '.....X.XXXXXXXXX........',
+    '.....XXXXX..............',
+    '.....XX.................',
+    '....XXX.................',
+    '...XXXXX................',
+    '..XX...XX...............',
+    '..XX...XX...............',
+    '..XX...XX...............',
+    '...XXXXX................',
+    '....XXX.................',
+    '........................',
+  ],
+  database: [
+    '........................',
+    '.......XXXXXXXXXX.......',
+    '....XXXXXXXXXXXXXXXX....',
+    '..XXX..............XXX..',
+    '..X..................X..',
+    '.XX..................XX.',
+    '.XXXX..............XXXX.',
+    '.XX.XXXXXXXXXXXXXXXX.XX.',
+    '.XX....XXXXXXXXXX....XX.',
+    '.XX..................XX.',
+    '.XX..................XX.',
+    '.XX..................XX.',
+    '.XX..................XX.',
+    '.XXXX..............XXXX.',
+    '.XX.XXXXXXXXXXXXXXXX.XX.',
+    '.XX....XXXXXXXXXX....XX.',
+    '.XX..................XX.',
+    '.XX..................XX.',
+    '.XX..................XX.',
+    '..X..................X..',
+    '..XXX..............XXX..',
+    '....XXXXXXXXXXXXXXXX....',
+    '.......XXXXXXXXXX.......',
+    '........................',
+  ],
+  heartbreak: [
+    '........................',
+    '.....XXXXX....XXXXX.....',
+    '...XXXXXXXX..XXXXXXXX...',
+    '...XXooXXXXX.XXXXXXXX...',
+    '...XXooXXXXX.XXXXXXXX...',
+    '..XXXXXXXXXX..XXXXXXXX..',
+    '..XXXXXXXXXXX.XXXXXXXX..',
+    '...XXXXXXXXX.XXXXXXXX...',
+    '...XXXXXXXX..XXXXXXXX...',
+    '....XXXXXXX.XXXXXXXX....',
+    '.....XXXXX..XXXXXXX.....',
+    '......XXXXX.XXXXXX......',
+    '.......XXXX..XXXX.......',
+    '........XXXX.XXX........',
+    '........XXXX..XX........',
+    '.........XXX.XX.........',
+    '..........X..X..........',
+    '............X...........',
+    '........................',
+    '........................',
+  ],
+  // Small marks, drawn at 1px.
+  trophy: [
+    '..XXXXXXXXXX..',
+    'XXXXXXXXXXXXXX',
+    'X.XXXXXXXXXX.X',
+    'X.XXXXXXXXXX.X',
+    '.X.XXXXXXXX.X.',
+    '..XXXXXXXXXX..',
+    '....XXXXXX....',
+    '.....XXXX.....',
+    '......XX......',
+    '......XX......',
+    '....XXXXXX....',
+    '...XXXXXXXX...',
+    '...XXXXXXXX...',
+  ],
+  arrow: [
+    '.....XX.....',
+    '.....XXX....',
+    '......XXX...',
+    '.......XXX..',
+    'XXXXXXXXXXX.',
+    'XXXXXXXXXXX.',
+    '.......XXX..',
+    '......XXX...',
+    '.....XXX....',
+    '.....XX.....',
+  ],
+  // Michigan's Block M, detailed (drawn at scale 1): 2px navy outline (text
+  // colour), maize fill (a) with a light edge (b) and a darker gold edge (d).
+  blockM: [
+    '..XXXXXXXXXXXXXX........XXXXXXXXXXXXXX..',
+    '.XXXXXXXXXXXXXXXX......XXXXXXXXXXXXXXXX.',
+    'XXbbbbbbbbbbbbbdXX....XXbbbbbbbbbbbbbdXX',
+    'XXbaaaaaaaaaaaadXX....XXbaaaaaaaaaaaadXX',
+    'XXbaaaaaaaaaaaadXX....XXbaaaaaaaaaaaadXX',
+    'XXdddaaaaaaaaaadXX....XXbaaaaaaaaaadddXX',
+    '.XXXXbaaaaaaaaaadXX..XXbaaaaaaaaaadXXXX.',
+    '..XXXbaaaaaaaaaadXX..XXbaaaaaaaaaadXXX..',
+    '...XXbaaaaaaaaaaadXXXXbaaaaaaaaaaadXX...',
+    '...XXbaaaaaaaaaaaadXXbaaaaaaaaaaaadXX...',
+    '...XXbaaaaaaaaaaaaabbaaaaaaaaaaaaadXX...',
+    '...XXbaaaaaaadaaaaaaaaaaaadaaaaaaadXX...',
+    '...XXbaaaaaadXdaaaaaaaaaadXbaaaaaadXX...',
+    '...XXbaaaaaadXXdaaaaaaaadXXbaaaaaadXX...',
+    '...XXbaaaaaadXXXdaaaaaadXXXbaaaaaadXX...',
+    '...XXbaaaaaadXXXXbaaaadXXXXbaaaaaadXX...',
+    '...XXbaaaaaadXXXXdaaaadXXXXbaaaaaadXX...',
+    '...XXbaaaaaadXX.XXdaadXX.XXbaaaaaadXX...',
+    '...XXbaaaaaadXX..XXddXX..XXbaaaaaadXX...',
+    '...XXbaaaaaadXX...XXXX...XXbaaaaaadXX...',
+    '..XXXbaaaaaadXXX...XX...XXXbaaaaaadXXX..',
+    '.XXXXbaaaaaadXXXX......XXXXbaaaaaadXXXX.',
+    'XXbbbaaaaaaaabbdXX....XXbbbaaaaaaaabbdXX',
+    'XXbaaaaaaaaaaaadXX....XXbaaaaaaaaaaaadXX',
+    'XXbaaaaaaaaaaaadXX....XXbaaaaaaaaaaaadXX',
+    'XXddddddddddddddXX....XXddddddddddddddXX',
+    '.XXXXXXXXXXXXXXXX......XXXXXXXXXXXXXXXX.',
+    '..XXXXXXXXXXXXXX........XXXXXXXXXXXXXX..',
+  ],
+};
+
+// One path per tone, built from horizontal runs so a sprite is a handful of
+// elements however many pixels it has.
+const TONES = {
+  X: { fill: 'currentColor' },
+  o: { fill: 'currentColor', fillOpacity: 0.45 },
+  a: { style: { fill: 'var(--px-a, currentColor)' } },
+  b: { style: { fill: 'var(--px-b, currentColor)' } },
+  c: { style: { fill: 'var(--px-c, currentColor)' } },
+  d: { style: { fill: 'var(--px-d, currentColor)' } },
+};
+
+function toPaths(rows) {
+  const d = {};
+  rows.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length) {
+      const c = row[x];
+      if (TONES[c]) {
+        let end = x;
+        while (end < row.length && row[end] === c) end += 1;
+        d[c] = `${d[c] || ''}M${x} ${y}h${end - x}v1h${x - end}z`;
+        x = end;
+      } else {
+        x += 1;
+      }
+    }
+  });
+  return d;
+}
+
+const BUILT = Object.fromEntries(
+  Object.entries(SPRITES).map(([name, rows]) => [name, {
+    w: Math.max(...rows.map((r) => r.length)),
+    h: rows.length,
+    d: toPaths(rows),
+  }]),
+);
+
+export function Pixel({ sprite, scale = 2, className }) {
+  const s = BUILT[sprite];
+  if (!s) return null;
+  return (
+    <svg
+      className={className ? `pixel ${className}` : 'pixel'}
+      width={s.w * scale}
+      height={s.h * scale}
+      viewBox={`0 0 ${s.w} ${s.h}`}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {Object.keys(TONES).map((t) => (s.d[t] ? <path key={t} d={s.d[t]} {...TONES[t]} /> : null))}
+    </svg>
+  );
+}

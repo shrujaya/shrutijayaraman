@@ -1,26 +1,42 @@
 * { box-sizing: border-box; }
 
 :root {
-  --page: #EAAC63; --page-rgb: 234,172,99;
-  --bg: rgba(255,250,242,0.42); --bg-rgb: 255,250,242;
-  --ink: #2B0E05; --ink-rgb: 43,14,5;
-  --line-rgb: 168,40,10;
-  --accent: #8A2007; --accent-hover: #661504; --on-accent: #FFF9F0;
-  --panel-brown: #FFF7EC; --panel-blue: #FFE3BE;
-  --slot: rgba(255,228,190,0.44); --surface: rgba(255,255,255,0.46);
-  --w1: 240,86,34; --w2: 255,182,58; --w3: 212,48,60; --w4: 255,212,74; --w5: 250,128,54;
-  --blue: #A33208; --sel: #FFE3B8; --glow-rgb: 214,60,14;
-  --o1: 0.38; --o2: 0.37; --o3: 0.28; --o4: 0.34; --o5: 0.33; --o6: 0.22;
+  /* Two-tone, light but not white: a clear periwinkle-ice page with soft
+     blush and lilac blooms (they echo the glow and the accent), and panels
+     that alternate between a soft cornflower blue and a deeper steel
+     blue, charcoal text and a wine accent. The cursor glow is a pale blush
+     on the lighter panels and a pale orchid on the deeper ones: lighter
+     than the panels, so it brightens behind the text instead of dimming it.
+     Panels are a little see-through so the glow can show from below; the
+     tints are deepened to keep the same visible blues. */
+  --page: #DCE2F6; --page-rgb: 220,226,246;
+  --tint-a: rgba(137,169,225,0.58); --glow-a: 255,212,226;
+  --tint-b: rgba(108,140,218,0.55); --glow-b: 240,212,246;
+  --bg: rgba(232,236,250,0.42); --bg-rgb: 232,236,250;
+  --ink: #1B1C22; --ink-rgb: 27,28,34;
+  --line-rgb: 64,74,96;
+  --accent: #8A1C2B; --accent-hover: #661420; --on-accent: #FFFFFF;
+  --panel-brown: #E4EAF2; --panel-blue: #CFDDEF;
+  --slot: rgba(255,255,255,0.3); --surface: rgba(255,255,255,0.55);
+  --w1: 176,198,248; --w2: 246,206,226; --w3: 208,198,246; --w4: 178,208,248; --w5: 242,204,230;
+  --blue: #8A1C2B; --sel: #F2D2D8; --glow-rgb: 160,40,60;
+  --o1: 0.7; --o2: 0.6; --o3: 0.5; --o4: 0.6; --o5: 0.55; --o6: 0.35;
   --mesh-a: 0.38; --mesh-b: 0.28;
-  --glass-a: rgba(255,249,240,0.30); --glass-b: rgba(255,226,190,0.26);
-  --glass-border: rgba(255,255,255,0.62);
-  --glass-shadow: rgba(120,32,6,0.16);
-  --glass-hi: rgba(255,255,255,0.62);
+  --glass-a: rgba(255,255,255,0.42); --glass-b: rgba(255,255,255,0.32);
+  --glass-border: rgba(255,255,255,0.5);
+  --glass-shadow: rgba(30,50,80,0.12);
+  --glass-hi: rgba(255,255,255,0.55);
+  /* Secondary text (dates, locations, labels, blurbs). One shade for all of it,
+     dark enough to stay above 4.5:1 on the glass panels. */
+  --muted: rgba(var(--ink-rgb),0.8);
 
   --serif: 'Newsreader', Georgia, serif;
   --display: 'Playfair Display', 'Newsreader', Georgia, serif;
   --mono: 'JetBrains Mono', monospace;
   --sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  /* Wherever this is used, write -webkit-backdrop-filter before
+     backdrop-filter: the build's minifier keeps only the last of the pair
+     unless the standard one comes last, and Chrome reads only that one. */
   --blur: blur(14px) saturate(150%);
 }
 
@@ -90,11 +106,30 @@ a:hover { color: var(--ink); }
   -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, rgba(0,0,0,0.95), rgba(0,0,0,0.25) 70%, transparent);
 }
 
+/* The glow switches colour with the panel under the cursor. --glow is a
+   registered colour so the switch melts from one shade to the next instead
+   of snapping. */
+@property --glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgb(255 214 228);
+}
 #cursor-glow {
   position: fixed; top: 0; left: 0; width: 0; height: 0;
+  /* Sits behind the panels (main is z-index 10), so it only ever colours
+     the background under the text, never the text itself. */
   pointer-events: none; z-index: 1; opacity: 0;
-  transition: opacity 700ms ease;
+  --glow: rgb(var(--glow-a));
+  transition: opacity 700ms ease, --glow 900ms ease;
 }
+/* Kept below full strength: on the bare page background (no panel tint or
+   blur on top) a full-strength glow reads as a hard pink patch. */
+#cursor-glow.is-active { opacity: 0.7; }
+/* Match the panels that use --tint-b. */
+#cursor-glow[data-panel="now"],
+#cursor-glow[data-panel="research"],
+#cursor-glow[data-panel="blog"],
+#cursor-glow[data-panel="contact"] { --glow: rgb(var(--glow-b)); }
 .glow-blob {
   position: absolute; top: 0; left: 0;
   border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
@@ -105,8 +140,8 @@ a:hover { color: var(--ink); }
 .site-header {
   position: sticky; top: 0; z-index: 20;
   background: rgba(var(--page-rgb),0.55);
-  backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
   border-bottom: 1px solid rgba(var(--line-rgb),0.18);
 }
 .header-inner {
@@ -124,9 +159,9 @@ a:hover { color: var(--ink); }
    because the line box carries the descender. Lift it back onto the cap
    height midpoint. */
 .brand-star {
-  width: 26px; height: 26px; flex: none;
+  width: 27px; height: 27px; flex: none;
   align-self: center; color: var(--accent);
-  transform: translateY(-5.5px);
+  transform: translateY(-5px);
 }
 .brand-name {
   font-family: var(--serif); font-size: 21px;
@@ -135,8 +170,8 @@ a:hover { color: var(--ink); }
 .site-nav { display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; }
 .nav-link {
   appearance: none; background: none; border: 0; cursor: pointer;
-  padding: 6px 9px 5px; font-family: var(--mono); font-size: 10px;
-  letter-spacing: 0.2em; text-transform: uppercase; white-space: nowrap;
+  padding: 6px 9px 5px; font-family: var(--mono); font-size: 12px;
+  letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
   color: var(--ink); position: relative;
 }
 .nav-link:hover { color: var(--accent); }
@@ -148,7 +183,7 @@ a:hover { color: var(--ink); }
 #resume-btn {
   position: relative; margin-left: 10px; padding: 8px 13px;
   border: 1px solid var(--accent); border-radius: 999px;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em;
   text-transform: uppercase; white-space: nowrap; color: var(--accent);
   overflow: hidden; min-width: 96px; text-align: center;
   transition: background 160ms ease, color 160ms ease;
@@ -168,8 +203,8 @@ main {
 }
 main section {
   scroll-margin-top: 78px;
-  backdrop-filter: blur(22px) saturate(160%);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
   border-radius: 26px; padding: 30px 34px; margin-bottom: 18px;
   border: 1px solid var(--glass-border);
   outline: 1px solid rgba(var(--line-rgb),0.14);
@@ -177,18 +212,25 @@ main section {
   box-shadow: 0 12px 34px var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
   transition: background 220ms ease;
 }
-#home      { background: var(--glass-a); }
-#now       { background: var(--glass-b); width: calc(100% - 88px); margin-left: 88px; }
-#experience{ background: var(--glass-a); width: calc(100% - 52px); margin-right: 52px; }
-#projects  { background: var(--glass-b); width: calc(100% - 34px); margin-left: 34px; }
-#blog      { background: var(--glass-a); width: calc(100% - 66px); margin-left: 66px; }
+#home      { background: var(--tint-a); }
+#now       { background: var(--tint-b); width: calc(100% - 88px); margin-left: 88px; }
+#experience{ background: var(--tint-a); width: calc(100% - 52px); margin-right: 52px; }
+#research  { background: var(--tint-b); width: calc(100% - 20px); margin-right: 20px; }
+#projects  { background: var(--tint-a); width: calc(100% - 34px); margin-left: 34px; }
+#blog      { background: var(--tint-b); width: calc(100% - 66px); margin-left: 66px; }
+/* The closing panel follows whichever panel is last: dark after projects,
+   light after the writing panel when that one is shown. */
+#contact   { background: var(--tint-b); width: calc(100% - 40px); margin-right: 40px; }
+#blog + #contact { background: var(--tint-a); }
+/* The maroon reads a touch light on the blue, so go one shade deeper there. */
+#home .status, #home .btn-ghost, #contact .btn-ghost { color: var(--accent-hover); }
 
 /* ── shared bits ───────────────────────────────────────────── */
 .glass {
   border: 1px solid var(--glass-border);
   box-shadow: 0 6px 18px var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
-  backdrop-filter: var(--blur);
   -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
 }
 .tilt {
   transition: transform 240ms cubic-bezier(.2,.7,.3,1), background 200ms ease, box-shadow 240ms ease;
@@ -199,38 +241,36 @@ main section {
 }
 
 .eyebrow {
-  font-family: var(--mono); font-size: 9px; letter-spacing: 0.26em;
-  text-transform: uppercase; color: rgba(var(--ink-rgb),0.6);
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--muted);
 }
 .mono-note {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
-  text-transform: uppercase; color: rgba(var(--ink-rgb),0.72);
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
 }
 
 .section-head { padding: 0 0 14px; border-bottom: 1px solid rgba(var(--line-rgb),0.18); }
 .section-head-grid { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; }
-.section-num {
-  font-family: var(--serif); font-style: italic; font-weight: 300;
-  font-size: 46px; line-height: 0.85; color: rgba(var(--ink-rgb),0.22); padding-top: 4px;
-}
+/* Pixel marker in the corner of each section, in the avatar's style. */
+.section-icon { color: rgba(var(--line-rgb),0.55); padding-top: 2px; line-height: 0; }
 .section-kicker {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.24em;
-  text-transform: uppercase; color: var(--accent);
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--accent-hover);
 }
 .section-title {
   margin: 10px 0 0; font-family: var(--serif); font-weight: 400;
   font-size: 44px; line-height: 1.02; letter-spacing: -0.03em;
 }
 .section-title em {
-  color: rgba(var(--ink-rgb),0.4); font-style: italic; font-weight: 300;
+  color: rgba(var(--ink-rgb),0.6); font-style: italic; font-weight: 300;
 }
 
 .pill {
   padding: 5px 9px; border: 1px solid var(--glass-border); border-radius: 999px;
   background: var(--glass-b);
-  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
-  font-family: var(--serif); font-style: italic; font-size: 14px;
-  letter-spacing: 0.01em; color: rgba(var(--ink-rgb),0.72);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  font-family: var(--serif); font-size: 14px;
+  letter-spacing: 0.01em; color: var(--muted);
 }
 .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 
@@ -241,10 +281,10 @@ main section {
 }
 .status {
   display: flex; align-items: center; gap: 10px; font-family: var(--mono);
-  font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
+  font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent);
 }
 .status-dot {
-  width: 6px; height: 6px; border-radius: 50%; background: var(--blue);
+  width: 6px; height: 6px; background: var(--blue);
   animation: pulsedot 2.4s ease-out infinite;
 }
 /* 16px top margin, not 28: it puts the optical gap above the name (status line
@@ -260,7 +300,7 @@ main section {
 .hero-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .btn {
   padding: 10px 16px; border-radius: 999px; font-family: var(--mono);
-  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
   transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 .btn-solid { background: var(--accent); color: var(--on-accent); }
@@ -272,7 +312,7 @@ main section {
   position: relative; aspect-ratio: 4 / 5;
   border: 1px solid var(--glass-border); border-radius: 16px;
   box-shadow: 0 6px 18px var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
-  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   background-color: var(--slot);
   background-image: repeating-linear-gradient(135deg, rgba(var(--line-rgb),0.10) 0 1px, transparent 1px 9px);
   background-size: cover; background-position: center;
@@ -291,7 +331,7 @@ main section {
 }
 .portrait:hover img {
   transform: translateY(calc(var(--rest-y) - 7px)) scale(1.02);
-  filter: drop-shadow(0 10px 18px rgba(120,32,6,0.28));
+  filter: drop-shadow(0 10px 18px rgba(30,40,60,0.22));
 }
 
 /* The wink is a second frame stacked on the first; stepped opacity cuts
@@ -312,11 +352,11 @@ main section {
 .sparkle {
   position: absolute;
   width: 16px; height: 16px;
-  background: #FFF8EC;
+  background: #FFFFFF;
   clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
   opacity: 0;
   transform: scale(0.2);
-  filter: drop-shadow(0 0 4px rgba(138,32,7,0.9)) drop-shadow(0 0 9px rgba(var(--glow-rgb),0.6));
+  filter: drop-shadow(0 0 4px rgba(138,28,43,0.9)) drop-shadow(0 0 9px rgba(var(--glow-rgb),0.6));
 }
 /* --d is the stagger; it has to ride in the shorthand, which would otherwise
    reset each sparkle's delay back to zero and pop all eight at once. */
@@ -339,25 +379,118 @@ main section {
 .sparkle:nth-child(8) { top: 88%; right: 24%; width: 14px; height: 14px; --d: 0.56s; }
 
 /* A couple in gold to keep it from reading as a uniform set. */
-.sparkle:nth-child(3), .sparkle:nth-child(6) { background: rgb(var(--w4)); }
+.sparkle:nth-child(3), .sparkle:nth-child(6) { background: rgb(176,190,240); }
 .portrait-label {
   position: relative;
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
-  text-transform: uppercase; color: rgba(var(--ink-rgb),0.75);
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
   background: var(--glass-a);
-  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   border: 1px solid var(--glass-border); border-radius: 6px; padding: 5px 8px;
 }
-.portrait-meta {
-  display: flex; justify-content: space-between; margin-top: 10px;
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
-  text-transform: uppercase; color: rgba(var(--ink-rgb),0.72);
+/* ── flip card: pixel avatar on the front, real photo on the back ── */
+.portrait-wrap { position: relative; }
+.flip-card {
+  display: block; width: 100%; padding: 0; margin: 0;
+  border: 0; background: none; color: inherit; font: inherit;
+  cursor: pointer; perspective: 1400px; border-radius: 16px;
+}
+.flip-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.flip-inner {
+  position: relative; display: block; aspect-ratio: 4 / 5;
+  transform-style: preserve-3d;
+  transition: transform 760ms cubic-bezier(.3,.7,.25,1);
+}
+.is-flipped .flip-inner { transform: rotateY(-180deg); }
+/* Backdrop blur flattens 3D, so the faces go without it. */
+.flip-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.flip-back { transform: rotateY(180deg); padding: 0; }
+/* Pixel Big House behind the avatar (public/bighouse.png, 96x120 art
+   pixels). pixelated keeps the blocks crisp when it's scaled up. */
+.flip-front {
+  background-image: url('/bighouse.png');
+  background-size: cover; background-position: center bottom;
+  image-rendering: pixelated;
+}
+.flip-front img { image-rendering: auto; }
+.portrait img.photo-real,
+.portrait:hover img.photo-real {
+  transform: none; filter: none;
+  object-fit: cover; object-position: 50% 25%;
+}
+.photo-soon {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 12px; color: var(--accent);
 }
 
-.fact-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 0 0; }
-.fact { padding: 16px 18px; border-radius: 16px; }
+.photo-soon-face {
+  font-family: 'Patrick Hand', 'Newsreader', cursive; font-size: 46px; line-height: 1;
+  transform: rotate(90deg);
+}
+
+/* Handwritten note beside the card, tilted like a scribble, with a small
+   wrap-around arrow: its tail starts 22px inside the card's left edge (on
+   the empty margin, clear of the avatar), curls back and points at the
+   card. Clicks pass through to the card. */
+.reveal-hint {
+  position: absolute; right: calc(100% - 20px); bottom: 24%; z-index: 2;
+  display: flex; align-items: center; gap: 10px;
+  color: var(--accent); pointer-events: none;
+  animation: hintbob 3.2s ease-in-out infinite;
+}
+.reveal-text {
+  display: block; white-space: nowrap;
+  font-family: 'Patrick Hand', 'Newsreader', cursive; font-size: 23px;
+  line-height: 1.05; letter-spacing: 0.01em; text-align: center;
+  transform: rotate(-11deg); transform-origin: right center;
+}
+.reveal-arrow { flex: none; overflow: visible; transform: rotate(-14deg); }
+/* Drawn at 64x46 and shown at 80%, so the strokes are set 1/0.8 thicker to
+   keep the same pen weight on screen. */
+.reveal-arrow path {
+  fill: none; stroke: currentColor; stroke-width: 2.25;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+/* A soft light outline under the line so it reads on the card too. */
+.reveal-arrow .reveal-arrow-halo path { stroke: rgba(255,255,255,0.75); stroke-width: 6.25; }
+@keyframes hintbob {
+  0%, 100% { translate: 0 0; }
+  50%      { translate: -3px -4px; }
+}
+
+.portrait-meta {
+  display: flex; justify-content: space-between; margin-top: 10px;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+}
+
+.fact-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 14px 0 0; }
+.fact { position: relative; padding: 16px 18px; border-radius: 16px; }
+/* Floated so the label and text wrap around the M and its note, and use the
+   full card width once they're past it. */
+.fact-badge {
+  float: right; margin: -4px -4px 4px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  line-height: 0;
+}
+/* Handwritten like the face reveal note, in Michigan blue, under the M. */
+.badge-note {
+  font-family: 'Patrick Hand', 'Newsreader', cursive; font-size: 19px;
+  line-height: 1; white-space: nowrap; color: #00274C;
+}
 .fact:nth-child(odd) { background: var(--glass-a); }
 .fact:nth-child(even) { background: var(--glass-b); }
+/* Four across gets too narrow on small laptops, so drop to a 2x2 grid there
+   and swap the second row so the tints form a checkerboard. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .fact-row { grid-template-columns: repeat(2, 1fr); }
+  .fact:nth-child(4n+3) { background: var(--glass-b); }
+  .fact:nth-child(4n) { background: var(--glass-a); }
+}
 .fact p { margin: 9px 0 0; font-family: var(--serif); font-size: 17px; line-height: 1.45; }
 .fact-link {
   border-bottom: 1px solid rgba(var(--line-rgb),0.4);
@@ -365,16 +498,12 @@ main section {
 }
 .fact-link:hover { border-bottom-color: var(--ink); }
 
-.skills-head {
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: 24px; margin-bottom: 10px;
-}
 .skill-group {
   display: grid; grid-template-columns: 118px 1fr; gap: 14px;
   padding: 13px 16px; margin-bottom: 6px; background: var(--glass-b);
   border: 1px solid var(--glass-border); border-radius: 14px;
   box-shadow: inset 0 1px 0 var(--glass-hi);
-  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   align-items: start;
 }
 .skill-group-name {
@@ -385,8 +514,8 @@ main section {
 .chip {
   padding: 7px 10px; border: 1px solid var(--glass-border); border-radius: 8px;
   box-shadow: inset 0 1px 0 var(--glass-hi);
-  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
-  font-family: var(--mono); font-size: 11px; background: var(--glass-a);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  font-family: var(--mono); font-size: 13px; background: var(--glass-a);
   transition: border-color 160ms ease, background 160ms ease;
 }
 .chip:hover { border-color: var(--accent); background: var(--surface); }
@@ -401,9 +530,9 @@ main section {
   padding: 13px 16px; background: var(--glass-a);
   border: 1px solid var(--glass-border); border-radius: 12px;
   box-shadow: inset 0 1px 0 var(--glass-hi);
-  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
 }
-.now-arrow { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+.now-arrow { color: var(--accent); line-height: 0; align-self: center; }
 .now-text {
   font-family: var(--serif); font-size: 17px; line-height: 1.5;
   color: rgba(var(--ink-rgb),0.85); text-wrap: pretty;
@@ -423,16 +552,16 @@ main section {
   border-radius: 16px; align-items: baseline;
 }
 .role-dates {
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
-  text-transform: uppercase; color: rgba(var(--ink-rgb),0.72);
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--muted);
 }
 .role h3 {
   margin: 0; font-family: var(--serif); font-weight: 400;
   font-size: 22px; letter-spacing: -0.015em; line-height: 1.2;
 }
 .role-loc {
-  margin-top: 7px; font-family: var(--mono); font-size: 10px;
-  letter-spacing: 0.1em; text-transform: uppercase; color: rgba(var(--ink-rgb),0.6);
+  margin-top: 7px; font-family: var(--mono); font-size: 12px;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
 }
 
 /* Several roles at one place read as a run down a rail, newest at the top. */
@@ -443,7 +572,7 @@ main section {
 }
 .timeline .position::before {
   content: ''; position: absolute; left: -22px; top: 4px;
-  width: 9px; height: 9px; border-radius: 50%;
+  width: 8px; height: 8px;
   background: var(--accent);
   box-shadow: 0 0 0 3px var(--glass-a);
 }
@@ -457,7 +586,7 @@ main section {
   font-size: 16px; letter-spacing: 0.005em; line-height: 1.3;
   color: var(--accent);
 }
-.position-at { font-weight: 400; color: rgba(var(--ink-rgb),0.74); }
+.position-at { font-weight: 400; color: var(--muted); }
 /* Keep the lab link in the muted qualifier colour so the job title stays the
    emphasis; the underline is what marks it as a link. */
 .position-at a {
@@ -468,15 +597,43 @@ main section {
 .position-at a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .position-dates {
   margin-top: 5px;
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
-  text-transform: uppercase; color: rgba(var(--ink-rgb),0.6);
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--muted);
 }
 .position .tag-row { margin-top: 9px; }
+.position-impact {
+  margin: 6px 0 0; max-width: 56ch; font-family: var(--serif);
+  font-size: 15px; line-height: 1.45; color: var(--muted); text-wrap: pretty;
+}
+/* How the work was done, under the one-line outcome. Small accent squares
+   echo the timeline dots instead of default bullets. */
+.position-details, .project-more ol {
+  list-style: none; margin: 8px 0 0; padding: 0;
+}
+.position-details li, .project-more li {
+  position: relative; padding-left: 16px; margin-top: 5px;
+  font-family: var(--serif); font-size: 15px; line-height: 1.45;
+  color: rgba(var(--ink-rgb),0.85); text-wrap: pretty;
+}
+/* Role details fold away under the outcome line, like the project cards. */
+.position-more { margin-top: 10px; }
+.position-details { max-width: 60ch; }
+.position-details li::before, .project-more li::before {
+  content: ''; position: absolute; left: 2px; top: 0.62em;
+  width: 5px; height: 5px; background: var(--accent);
+}
+/* "How it works" is a sequence, so its steps are numbered instead. */
+.project-more ol { counter-reset: step; }
+.project-more ol li { counter-increment: step; padding-left: 20px; }
+.project-more ol li::before {
+  content: counter(step); left: 0; top: 0.18em; width: auto; height: auto; background: none;
+  font-family: var(--mono); font-size: 12px; line-height: 1.45; color: var(--accent);
+}
 
 /* Marks the two halves of the panel: experience, then education. */
 .sub-label {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.26em;
-  text-transform: uppercase; color: rgba(var(--ink-rgb),0.72); margin-bottom: 10px;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 10px;
 }
 /* Same column rhythm and baseline alignment as the experience tiles above. */
 .edu {
@@ -486,22 +643,50 @@ main section {
   align-items: baseline;
 }
 .edu:last-child { margin-bottom: 0; }
+/* Publications reuse the education tile's columns: year, title and authors,
+   then the venue where the location sits. */
+.pub {
+  display: grid; grid-template-columns: 152px 1fr auto; gap: 24px;
+  padding: 16px; margin-bottom: 6px;
+  background: var(--glass-a); border-radius: 16px;
+  align-items: baseline;
+}
+.pub:last-child { margin-bottom: 0; }
+.pub h3 {
+  margin: 0; font-family: var(--serif); font-weight: 400;
+  font-size: 19px; line-height: 1.3; text-wrap: pretty;
+}
+.pub h3 a {
+  color: var(--ink); border-bottom: 1px solid rgba(var(--line-rgb),0.4);
+  transition: color 160ms ease, border-color 160ms ease;
+}
+.pub h3 a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.pub-authors {
+  margin-top: 6px; font-family: var(--serif); font-size: 15px; line-height: 1.45;
+  color: var(--muted);
+}
+.pub-authors strong { font-weight: 500; color: var(--ink); }
+.pub-note { font-style: italic; }
+.pub-venue {
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--accent); white-space: nowrap; text-align: right;
+}
 .edu-dates {
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
-  text-transform: uppercase; color: rgba(var(--ink-rgb),0.72);
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--muted);
 }
 .edu h3 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 20px; }
 .edu-school { margin-top: 5px; }
 .edu-loc {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
-  text-transform: uppercase; color: rgba(var(--ink-rgb),0.6);
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--muted);
   text-align: right; white-space: nowrap;
 }
 /* Small bracketed annotation beside a heading: the GPA on a degree, the
    programme behind a role. */
 .edu-gpa, .role-note {
-  font-family: var(--mono); font-weight: 400; font-size: 10px;
-  letter-spacing: 0.08em; white-space: nowrap; color: var(--accent);
+  font-family: var(--mono); font-weight: 400; font-size: 12px;
+  letter-spacing: 0.04em; white-space: nowrap; color: var(--accent);
 }
 
 /* ── projects ──────────────────────────────────────────────── */
@@ -509,7 +694,7 @@ main section {
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 14px 0 0;
 }
 .project {
-  display: block; background: var(--glass-a); border-radius: 18px;
+  min-width: 0; display: flex; flex-direction: column; background: var(--glass-a); border-radius: 18px;
   padding: 20px; color: inherit;
 }
 
@@ -519,108 +704,170 @@ main section {
 .project-title-row h3 { margin: 8px 0 0; }
 .repo-link {
   flex: none; display: inline-flex; align-self: center;
-  color: rgba(var(--ink-rgb),0.55);
+  color: rgba(var(--ink-rgb),0.7);
   transition: color 160ms ease, transform 160ms ease;
 }
 .repo-link:hover { color: var(--accent); transform: translateY(-1px); }
-/* Award sash across a card's bottom-right corner. The clip layer covers the
-   card and trims the band to its rounded edge. The band's centre sits --c in
-   from both the right and bottom edges, so it crosses the corner at 45deg;
-   smaller --c pulls it toward the corner, larger --c pushes it inward. */
-.project { position: relative; }
-/* Keep the tag row out from under the sash: on wide cards it already stops
-   short of the corner, on narrow ones this makes it wrap sooner. */
-.has-award .tag-row { padding-right: 92px; }
-/* Blurb lines can run right up to the card's edge, which puts their last word
-   against the sash. Extra room under the tags lifts the whole text block away
-   from the corner, whatever the line breaks turn out to be. */
-.has-award { padding-bottom: 38px; }
-
-.corner-clip {
-  position: absolute; inset: 0; z-index: 2;
-  border-radius: inherit; overflow: hidden; pointer-events: none;
+.project-links { flex: none; display: inline-flex; align-items: center; gap: 12px; align-self: center; }
+/* The card's foot (toggle and demo link), pinned to the bottom so cards in a
+   row keep their toggles level. */
+.project-bottom { margin-top: auto; position: relative; }
+.project-bottom > .project-more { margin-top: 0; }
+/* Beside the toggle: on the summary's line, so opening the toggle leaves the
+   list at full width. */
+.project-more + .demo-link { position: absolute; top: 9px; right: 0; }
+.project-bottom > .demo-link:first-child { margin-top: 12px; }
+.demo-link {
+  display: inline-block; padding: 4px 10px; border-radius: 999px;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--accent); text-decoration: none; white-space: nowrap;
+  border: 1px solid var(--accent);
+  transition: background 160ms ease, color 160ms ease;
 }
-.corner-ribbon {
-  --c: 45px;
-  --t: 18px;
-  position: absolute;
-  width: 240px; height: var(--t);
-  right: calc(var(--c) - 120px);
-  bottom: calc(var(--c) - var(--t) / 2);
-  transform: rotate(-45deg);
-  display: flex; align-items: center; justify-content: center;
+.demo-link:hover, .demo-link:focus-visible { background: var(--accent); color: #fff; }
+/* Award badge beside the year: solid accent so a win reads at a glance, at the
+   same 12px floor as the rest of the mono labels. wrap-reverse keeps the year
+   on the top line and drops the badge under it when a narrow card has no room. */
+.project-meta-right {
+  display: flex; align-items: center; justify-content: flex-end;
+  gap: 4px 10px; flex-wrap: wrap-reverse; min-width: 0;
+}
+.award-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 9px 3px; border-radius: 999px; line-height: 1.2;
   background: var(--accent); color: var(--on-accent);
-  font-family: var(--mono); font-weight: 500; font-size: 7.5px; letter-spacing: 0.06em;
-  text-transform: uppercase; white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(120,32,6,0.35);
+  font-family: var(--mono); font-weight: 500; font-size: 12px; letter-spacing: 0.06em;
+  text-transform: uppercase;
+  /* One line wherever it fits; on a narrow phone card a long prize name wraps
+     inside the badge instead of pushing the card past the screen edge. */
+  max-width: 100%; text-wrap: balance;
 }
 
-.project-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.project-num { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: rgba(var(--ink-rgb),0.72); }
+/* Every item sits on a 24px line, the pixel icon's height, so cards with and
+   without a badge keep their titles level. */
+.project-meta {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+}
+.project-year { line-height: 24px; }
+.project-icon { color: var(--accent); line-height: 0; }
 .project-year {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em;
   text-transform: uppercase; color: var(--accent);
 }
 .project h3 {
   margin: 8px 0 0; font-family: var(--serif); font-weight: 400;
   font-size: 24px; letter-spacing: -0.015em; line-height: 1.15;
 }
+.project-result {
+  margin-top: 10px; font-family: var(--mono); font-size: 12px;
+  letter-spacing: 0.02em; color: var(--accent);
+}
 .project p {
-  margin: 8px 0 0; font-size: 14px; line-height: 1.65;
-  color: rgba(var(--ink-rgb),0.72); text-wrap: pretty;
+  margin: 8px 0 0; font-family: var(--serif); font-size: 17px; line-height: 1.5;
+  color: rgba(var(--ink-rgb),0.85); text-wrap: pretty;
+}
+/* "how it works" toggle: closed by default so the grid stays scannable, and
+   pinned to the card's foot so cards in a row keep their toggles level. */
+.project > .tag-row { margin-bottom: 14px; }
+.project-more {
+  margin-top: auto; padding-top: 10px;
+  border-top: 1px solid rgba(var(--line-rgb),0.22);
+}
+.project-more summary, .position-more summary {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  list-style: none; font-family: var(--mono); font-size: 12px;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent);
+}
+.project-more summary::-webkit-details-marker,
+.position-more summary::-webkit-details-marker { display: none; }
+.project-more summary::before, .position-more summary::before {
+  content: '+'; display: inline-block; width: 10px; text-align: center;
+  transition: transform 160ms ease;
+}
+.project-more[open] summary::before,
+.position-more[open] summary::before { content: '−'; }
+.project-more summary:hover, .position-more summary:hover { color: var(--ink); }
+.project-more summary:focus-visible,
+.position-more summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.project .project-owned {
+  margin: 12px 0 0; padding-top: 12px; font-size: 15px; line-height: 1.45;
+  border-top: 1px solid rgba(var(--line-rgb),0.22);
+}
+.project-owned span {
+  margin-right: 8px; font-family: var(--mono); font-size: 12px;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent);
 }
 
 /* ── writing (nothing published yet) ──────────────────────────── */
 .empty-state {
   margin: 0; text-align: center;
   font-family: var(--serif); font-style: italic;
-  font-size: 17px; color: rgba(var(--ink-rgb),0.72);
+  font-size: 18px; font-weight: 400; color: var(--ink);
 }
 .empty-state-icon {
   margin-right: 8px; font-size: 13px; letter-spacing: 0.3em;
-  font-style: normal; color: rgba(var(--ink-rgb),0.35);
+  font-style: normal; color: var(--accent);
 }
+
+/* ── contact ───────────────────────────────────────────────── */
+.contact-body {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 18px 32px; flex-wrap: wrap; padding-top: 20px;
+}
+.contact-text {
+  flex: 1 1 340px; max-width: 54ch; margin: 0; font-family: var(--serif);
+  font-size: 18px; line-height: 1.6; color: rgba(var(--ink-rgb),0.85); text-wrap: pretty;
+}
+.contact-links { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* ── footer ────────────────────────────────────────────────── */
 .site-footer {
   position: relative; z-index: 10;
   border-top: 1px solid var(--glass-border); background: var(--glass-a);
-  backdrop-filter: blur(20px) saturate(150%);
   -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
 }
 .footer-inner {
   max-width: 1256px; margin: 0 auto; padding: 18px 28px;
   display: flex; justify-content: space-between; align-items: center;
   gap: 24px; flex-wrap: wrap;
 }
-.footer-note { display: flex; align-items: center; gap: 14px; font-family: var(--serif); font-size: 17px; }
-.footer-star { font-size: 12px; letter-spacing: 0.4em; color: rgba(var(--ink-rgb),0.35); }
-.footer-note a { border-bottom: 1px solid rgba(var(--line-rgb),0.4); }
 .footer-credit {
   display: flex; align-items: baseline; gap: 16px;
   font-family: var(--serif); font-size: 15px;
-  color: rgba(var(--ink-rgb),0.7);
+  color: var(--muted);
 }
 .footer-copy {
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em;
-  text-transform: uppercase; color: rgba(var(--ink-rgb),0.6);
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
 }
 .footer-heart { color: var(--accent); font-size: 14px; }
+/* Each credit stays on one line; on narrow screens the row wraps between them.
+   With the contact panel above taking over the "let's chat" note, the credit
+   spans the footer: built-with on the left, copyright on the right. */
+.footer-credit { flex: 1; justify-content: space-between; flex-wrap: wrap; row-gap: 6px; }
+.footer-credit > span { white-space: nowrap; }
+/* Michigan colours: navy outline, maize fill. */
+.block-m { color: #00274C; --px-a: #FFCB05; --px-b: #FFE478; --px-d: #D6A000; }
 
 /* ── responsive ────────────────────────────────────────────── */
 @media (max-width: 900px) {
   .hero { grid-template-columns: 1fr; align-items: start; }
+  .portrait-wrap { padding-top: 72px; }
+  .reveal-hint { right: auto; left: 4px; bottom: auto; top: 18px; }
+  .reveal-text { transform-origin: left center; }
+  .reveal-arrow { transform: rotate(76deg); }
   .hero h1 { font-size: 56px; }
   .fact-row { grid-template-columns: 1fr; }
   .skill-group { grid-template-columns: 1fr; gap: 10px; }
   .role { grid-template-columns: 1fr; gap: 10px; }
-  .edu { grid-template-columns: 1fr; gap: 10px; }
-  .edu-loc { text-align: left; }
+  .edu, .pub { grid-template-columns: 1fr; gap: 10px; }
+  .edu-loc, .pub-venue { text-align: left; }
   .project-grid { grid-template-columns: 1fr; }
   .post { grid-template-columns: 1fr; gap: 8px; }
   .post-read { text-align: left; }
   main section,
-  #now, #experience, #projects, #blog {
+  #now, #experience, #research, #projects, #blog, #contact {
     width: auto; margin-left: 0; margin-right: 0; margin-bottom: 18px;
     padding: 24px 20px;
   }
@@ -633,4 +880,6 @@ main section {
   .grain, .status-dot, .glow-blob { animation: none; }
   .portrait:hover .sparkle { animation: none; opacity: 0.9; transform: scale(1); }
   .portrait:hover .avatar-wink { animation: none; }
+  .flip-inner { transition: none; }
+  .reveal-hint { animation: none; }
 }

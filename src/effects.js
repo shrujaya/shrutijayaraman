@@ -33,7 +33,7 @@ export function useTilt() {
   }, []);
 }
 
-/** Blobs that trail the cursor with staggered easing. */
+/** Blobs that trail the cursor with staggered easing, coloured by panel. */
 export function useCursorGlow() {
   useEffect(() => {
     const el = document.getElementById('cursor-glow');
@@ -68,12 +68,20 @@ export function useCursorGlow() {
       raf = idle < 90 ? requestAnimationFrame(tick) : null;
     };
 
+    // Tag the glow with the panel under the cursor; CSS picks its colour.
+    let panel = '';
     const onMove = (e) => {
       tx = e.clientX; ty = e.clientY; idle = 0;
-      el.style.opacity = '1';
+      el.classList.add('is-active');
+      const section = e.target instanceof Element ? e.target.closest('main section') : null;
+      const next = section ? section.id : '';
+      if (next !== panel) {
+        panel = next;
+        if (panel) el.dataset.panel = panel; else delete el.dataset.panel;
+      }
       if (!raf) raf = requestAnimationFrame(tick);
     };
-    const onLeave = () => { el.style.opacity = '0'; };
+    const onLeave = () => { el.classList.remove('is-active'); };
 
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('mouseleave', onLeave);
@@ -242,4 +250,31 @@ export function useGlitchLabel(idleText) {
   useEffect(() => () => { if (raf.current) cancelAnimationFrame(raf.current); }, []);
 
   return { ref, glitchTo, reset: () => glitchTo(idleText) };
+}
+
+/**
+ * Images that aren't visible at first (the wink frame, the photo on the back
+ * of the flip card) wait until the page has loaded and the browser is idle,
+ * so they don't compete with what's on screen. Returns [ready, loadNow]:
+ * call loadNow when someone is about to need them (hover, focus, click).
+ */
+export function useDeferredImages() {
+  const [ready, setReady] = useState(false);
+  const loadNow = useCallback(() => setReady(true), []);
+  useEffect(() => {
+    let idle;
+    let timer;
+    const schedule = () => {
+      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(loadNow, { timeout: 2000 });
+      else timer = window.setTimeout(loadNow, 200);
+    };
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
+    return () => {
+      window.removeEventListener('load', schedule);
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [loadNow]);
+  return [ready, loadNow];
 }

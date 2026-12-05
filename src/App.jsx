@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  profile, facts, skillGroups, now, roles, education, projects, writingNote, nav,
+  profile, facts, skillGroups, now, roles, education, publications, projects, writingNote, showWriting, nav,
+  contact,
 } from './content';
 import {
-  useTilt, useCursorGlow, useReveal, useScrollSpy, useGlitchLabel,
+  useTilt, useCursorGlow, useReveal, useScrollSpy, useGlitchLabel, useDeferredImages,
 } from './effects';
+import { Pixel } from './pixel';
 
 const RESUME_IDLE = 'résumé ↗';
 const RESUME_HOVER = 'hire me ↗';
@@ -13,10 +15,12 @@ const RESUME_HOVER = 'hire me ↗';
 const SPARKLES = [0, 1, 2, 3, 4, 5, 6, 7];
 
 const GLOW_BLOBS = [
-  { size: 520, alpha: 0.34, blur: 74, dur: 17, delay: 0 },
-  { size: 380, alpha: 0.30, blur: 54, dur: 13, delay: -4 },
-  { size: 260, alpha: 0.26, blur: 37, dur: 21, delay: -9 },
-  { size: 700, alpha: 0.16, blur: 100, dur: 27, delay: -13 },
+  { size: 520, alpha: 0.62, blur: 74, dur: 17, delay: 0 },
+  { size: 380, alpha: 0.55, blur: 58, dur: 13, delay: -4 },
+  // The smallest blob trails the cursor most closely, so it gets the softest
+  // edge to keep it from reading as a hot spot.
+  { size: 260, alpha: 0.42, blur: 50, dur: 21, delay: -9 },
+  { size: 700, alpha: 0.32, blur: 100, dur: 27, delay: -13 },
 ];
 
 function scrollToSection(id) {
@@ -26,11 +30,11 @@ function scrollToSection(id) {
   window.scrollTo({ top: id === 'home' ? 0 : top, behavior: 'smooth' });
 }
 
-function SectionHead({ num, kicker, title, accent, meta }) {
+function SectionHead({ icon, kicker, title, accent, meta }) {
   return (
     <div className="section-head">
       <div className="section-head-grid">
-        <div className="section-num">{num}</div>
+        <div className="section-icon"><Pixel sprite={icon} scale={2} /></div>
         <div>
           <div className="section-kicker">{kicker}</div>
           <h1 className="section-title">
@@ -43,19 +47,6 @@ function SectionHead({ num, kicker, title, accent, meta }) {
   );
 }
 
-// Same eight-point star as the favicon, so the tab icon and the banner match.
-function StarMark() {
-  return (
-    <svg className="brand-star" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <path
-        fill="currentColor"
-        d="M32 4 Q33.91 27.38 44.02 19.98 Q36.62 30.09 60 32 Q36.62 33.91 44.02 44.02
-           Q33.91 36.62 32 60 Q30.09 36.62 19.98 44.02 Q27.38 33.91 4 32
-           Q27.38 30.09 19.98 19.98 Q30.09 27.38 32 4Z"
-      />
-    </svg>
-  );
-}
 
 function GithubMark() {
   return (
@@ -94,6 +85,8 @@ function Tags({ items }) {
 }
 
 export default function App() {
+  const [flipped, setFlipped] = useState(false);
+  const [extraImages, loadExtraImages] = useDeferredImages();
   const sectionIds = useMemo(() => nav.map((n) => n.id), []);
   const { active, pin } = useScrollSpy(sectionIds);
   const resume = useGlitchLabel(RESUME_IDLE);
@@ -116,7 +109,7 @@ export default function App() {
               width: b.size,
               height: b.size,
               margin: `${-b.size / 2}px 0 0 ${-b.size / 2}px`,
-              background: `radial-gradient(closest-side, rgba(var(--glow-rgb),${b.alpha}) 0%, rgba(var(--glow-rgb),${b.alpha * 0.45}) 45%, transparent 78%)`,
+              background: `radial-gradient(closest-side, color-mix(in srgb, var(--glow) ${Math.round(b.alpha * 100)}%, transparent) 0%, color-mix(in srgb, var(--glow) ${Math.round(b.alpha * 40)}%, transparent) 40%, transparent 82%)`,
               filter: `blur(${b.blur}px)`,
               animation: `glowmorph ${b.dur}s ease-in-out ${b.delay}s infinite`,
             }}
@@ -127,7 +120,7 @@ export default function App() {
       <header className="site-header">
         <div className="header-inner">
           <div className="brand">
-            <StarMark />
+            <Pixel sprite="star" scale={1} className="brand-star" />
             <span className="brand-name">{profile.brand}</span>
           </div>
           <nav className="site-nav">
@@ -177,24 +170,65 @@ export default function App() {
                 <a className="btn btn-solid" href={`mailto:${profile.email}`}>email</a>
                 <a className="btn btn-ghost" href={profile.links.github} target="_blank" rel="noreferrer">github</a>
                 <a className="btn btn-ghost" href={profile.links.linkedin} target="_blank" rel="noreferrer">linkedin</a>
-                <a className="btn btn-ghost" href={profile.links.medium} target="_blank" rel="noreferrer">medium</a>
+                {showWriting ? (
+                  <a className="btn btn-ghost" href={profile.links.medium} target="_blank" rel="noreferrer">medium</a>
+                ) : null}
               </div>
             </div>
             <div>
-              <div className="portrait">
-                {profile.photo ? (
-                  <>
-                    <img src={profile.photo} alt={profile.name} />
-                    {profile.photoWink ? (
-                      <img className="avatar-wink" src={profile.photoWink} alt="" aria-hidden="true" />
-                    ) : null}
-                    <span className="sparkles" aria-hidden="true">
-                      {SPARKLES.map((s) => <span className="sparkle" key={s} />)}
+              <div className={`portrait-wrap${flipped ? ' is-flipped' : ''}`}>
+                <button
+                  type="button"
+                  className="flip-card"
+                  aria-pressed={flipped}
+                  aria-label={flipped ? 'Flip back to the pixel avatar' : 'Flip the card to see a photo of me'}
+                  onClick={() => {
+                    loadExtraImages();
+                    setFlipped((f) => !f);
+                  }}
+                  onPointerEnter={loadExtraImages}
+                  onFocus={loadExtraImages}
+                >
+                  <span className="flip-inner">
+                    <span className="portrait flip-face flip-front">
+                      <img src={profile.photo} alt="" />
+                      {profile.photoWink && extraImages ? (
+                        <img className="avatar-wink" src={profile.photoWink} alt="" />
+                      ) : null}
+                      <span className="sparkles" aria-hidden="true">
+                        {SPARKLES.map((s) => <span className="sparkle" key={s} />)}
+                      </span>
                     </span>
-                  </>
-                ) : (
-                  <span className="portrait-label">your photo · portrait 4:5</span>
-                )}
+                    <span className="portrait flip-face flip-back">
+                      {profile.photoReal ? (
+                        extraImages ? (
+                          <img className="photo-real" src={profile.photoReal} alt={profile.name} />
+                        ) : null
+                      ) : (
+                        <span className="photo-soon">
+                          <span className="photo-soon-face">:)</span>
+                          <span className="portrait-label">photo coming soon</span>
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                </button>
+                <span className="reveal-hint" aria-hidden="true">
+                  <span className="reveal-text">
+                    {flipped ? <>back to<br />pixel me!!</> : <>click for<br />face reveal!!</>}
+                  </span>
+                  {/* Curl arrow from Shruti's sketch: one smooth pen stroke
+                      with an egg-shaped loop and a slightly lopsided head,
+                      tilted to lean the same way as the note. */}
+                  <svg className="reveal-arrow" viewBox="0 0 64 46" width="51" height="37">
+                    <g className="reveal-arrow-halo">
+                      <path d="M62 37.8 C50 38.8 38 38.8 27 39.4 C12.5 40.2 3 34.8 4.3 26 C5.6 17.4 14 11.6 24.6 11.2 C29.2 11 32.4 10.9 35.8 9.6" />
+                      <path d="M28 3.8 C30.9 5.6 33.3 7.4 36 9.5 C33 11.5 30.4 13.9 28.4 17.2" />
+                    </g>
+                    <path d="M62 37.8 C50 38.8 38 38.8 27 39.4 C12.5 40.2 3 34.8 4.3 26 C5.6 17.4 14 11.6 24.6 11.2 C29.2 11 32.4 10.9 35.8 9.6" />
+                    <path d="M28 3.8 C30.9 5.6 33.3 7.4 36 9.5 C33 11.5 30.4 13.9 28.4 17.2" />
+                  </svg>
+                </span>
               </div>
               <div className="portrait-meta">
                 <span>{profile.location}</span>
@@ -206,6 +240,14 @@ export default function App() {
           <div className="fact-row">
             {facts.map((fact) => (
               <div className="fact tilt glass" key={fact.label}>
+                {fact.badge ? (
+                  <span className="fact-badge">
+                    <Pixel sprite={fact.badge} scale={1} className="block-m" />
+                    {fact.badgeNote ? (
+                      <span className="badge-note" aria-hidden="true">{fact.badgeNote}</span>
+                    ) : null}
+                  </span>
+                ) : null}
                 <div className="eyebrow">{fact.label}</div>
                 <p>
                   {fact.href
@@ -215,26 +257,12 @@ export default function App() {
               </div>
             ))}
           </div>
-
-          <div style={{ padding: '18px 0 0' }}>
-            <div className="skills-head">
-              <div className="eyebrow">technical skills</div>
-            </div>
-            {skillGroups.map((group) => (
-              <div className="skill-group tilt" key={group.name}>
-                <div className="skill-group-name">{group.name}</div>
-                <div className="skill-items">
-                  {group.items.map((item) => <span className="chip" key={item}>{item}</span>)}
-                </div>
-              </div>
-            ))}
-          </div>
         </section>
 
         {/* ── now ───────────────────────────────────────────── */}
         <section id="now">
           <SectionHead
-            num="02"
+            icon="clock"
             kicker="now"
             title="What I'm up to"
             accent="right now"
@@ -243,7 +271,7 @@ export default function App() {
           <ul className="now-list">
             {now.items.map((item) => (
               <li className="now-item tilt" key={typeof item === 'string' ? item : item[0]}>
-                <span className="now-arrow">→</span>
+                <span className="now-arrow"><Pixel sprite="arrow" scale={1} /></span>
                 <span className="now-text"><NowItem item={item} /></span>
               </li>
             ))}
@@ -252,10 +280,9 @@ export default function App() {
 
         {/* ── experience ────────────────────────────────────── */}
         <section id="experience">
-          <SectionHead num="03" kicker="experience & education" title="Where I've" accent="been" />
+          <SectionHead icon="briefcase" kicker="experience & education" title="Where I've" accent="been" />
 
           <div style={{ padding: '18px 0 0' }}>
-            <div className="sub-label">experience</div>
             {roles.map((role) => (
               <div className="role tilt glass" key={role.org}>
                 <div className="role-dates">{role.dates}</div>
@@ -281,7 +308,16 @@ export default function App() {
                         ) : null}
                       </div>
                       {post.dates ? <div className="position-dates">{post.dates}</div> : null}
+                      {post.impact ? <p className="position-impact">{post.impact}</p> : null}
                       {post.tags.length ? <Tags items={post.tags} /> : null}
+                      {post.details?.length ? (
+                        <details className="position-more">
+                          <summary>read more</summary>
+                          <ul className="position-details">
+                            {post.details.map((line) => <li key={line}>{line}</li>)}
+                          </ul>
+                        </details>
+                      ) : null}
                     </div>
                   ))}
                 </div>
@@ -306,60 +342,140 @@ export default function App() {
               </div>
             ))}
           </div>
+
+        </section>
+
+        {/* ── research ──────────────────────────────────────── */}
+        <section id="research">
+          <SectionHead icon="paper" kicker="research" title="Where my curiosity" accent="took me" />
+          <div style={{ padding: '18px 0 0' }}>
+            {publications.map((pub) => (
+              <div className="pub tilt glass" key={pub.title}>
+                <div className="edu-dates">{pub.year}</div>
+                <div>
+                  <h3>
+                    {pub.url
+                      ? <a href={pub.url} target="_blank" rel="noreferrer">{pub.title}</a>
+                      : pub.title}
+                  </h3>
+                  <div className="pub-authors">
+                    {pub.authors.map((name, i) => (
+                      <span key={name}>
+                        {i ? ', ' : ''}
+                        {name === pub.self ? <strong>{name}</strong> : name}
+                      </span>
+                    ))}
+                    {pub.authorsNote ? <span className="pub-note"> {pub.authorsNote}</span> : null}
+                  </div>
+                </div>
+                <div className="pub-venue">{pub.status || pub.venue}</div>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* ── projects ──────────────────────────────────────── */}
         <section id="projects">
-          <SectionHead num="04" kicker="projects" title="Things I've" accent="built" />
+          <SectionHead icon="terminal" kicker="projects & skills" title="Things I've" accent="built" />
           <div className="project-grid">
             {projects.map((p) => (
-              <div className={`project tilt glass${p.award ? ' has-award' : ''}`} key={p.num}>
+              <div className="project tilt glass" key={p.num}>
                 <div className="project-meta">
-                  <div className="project-num">{p.num}</div>
-                  <div className="project-year">{p.year}</div>
+                  <div className="project-icon"><Pixel sprite={p.icon} scale={1} /></div>
+                  <div className="project-meta-right">
+                    {p.award ? (
+                      <span className="award-badge">
+                        <Pixel sprite="trophy" scale={1} />
+                        {p.award}
+                      </span>
+                    ) : null}
+                    <div className="project-year">{p.year}</div>
+                  </div>
                 </div>
                 <div className="project-title-row">
                   <h3>{p.title}</h3>
-                  <a
-                    className="repo-link"
-                    href={p.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`${p.title} on GitHub`}
-                    title={`${p.title} on GitHub`}
-                  >
-                    <GithubMark />
-                  </a>
+                  <span className="project-links">
+                    <a
+                      className="repo-link"
+                      href={p.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`${p.title} on GitHub`}
+                      title={`${p.title} on GitHub`}
+                    >
+                      <GithubMark />
+                    </a>
+                  </span>
                 </div>
                 <p>{p.blurb}</p>
+                {p.result ? <div className="project-result">{p.result}</div> : null}
                 <Tags items={p.tags} />
-                {p.award ? (
-                  <div className="corner-clip">
-                    <div className="corner-ribbon">{p.award}</div>
+                {p.how?.length || p.demo ? (
+                  // The card's foot: the "how it works" toggle, with the demo
+                  // link at the right end of its line so it's the last thing
+                  // you see in the card.
+                  <div className="project-bottom">
+                    {p.how?.length ? (
+                      <details className="project-more">
+                        <summary>how it works</summary>
+                        <ol>
+                          {p.how.map((line) => <li key={line}>{line}</li>)}
+                        </ol>
+                        {p.owned ? (
+                          <p className="project-owned"><span>my part</span>{p.owned}</p>
+                        ) : null}
+                      </details>
+                    ) : null}
+                    {p.demo ? (
+                      <a className="demo-link" href={p.demo} target="_blank" rel="noreferrer">
+                        live demo ↗
+                      </a>
+                    ) : null}
                   </div>
                 ) : null}
+              </div>
+            ))}
+          </div>
+
+          <div style={{ padding: '22px 0 0' }}>
+            <div className="sub-label">what I build with</div>
+            {skillGroups.map((group) => (
+              <div className="skill-group tilt" key={group.name}>
+                <div className="skill-group-name">{group.name}</div>
+                <div className="skill-items">
+                  {group.items.map((item) => <span className="chip" key={item}>{item}</span>)}
+                </div>
               </div>
             ))}
           </div>
         </section>
 
         {/* ── writing ───────────────────────────────────────── */}
-        <section id="blog">
-          <p className="empty-state">
-            <span className="empty-state-icon" aria-hidden="true">✳</span>
-            {writingNote}
-          </p>
+        {showWriting ? (
+          <section id="blog">
+            <p className="empty-state">
+              <span className="empty-state-icon" aria-hidden="true">✳</span>
+              {writingNote}
+            </p>
+          </section>
+        ) : null}
+
+        {/* ── contact ───────────────────────────────────────── */}
+        <section id="contact">
+          <SectionHead icon="mail" kicker={contact.kicker} title={contact.title} accent={contact.accent} />
+          <div className="contact-body">
+            <p className="contact-text">{contact.text}</p>
+            <div className="contact-links">
+              <a className="btn btn-solid" href={`mailto:${profile.email}`}>email</a>
+              <a className="btn btn-ghost" href={profile.links.linkedin} target="_blank" rel="noreferrer">linkedin</a>
+              <a className="btn btn-ghost" href={profile.resumeUrl} target="_blank" rel="noreferrer">résumé ↗</a>
+            </div>
+          </div>
         </section>
       </main>
 
       <footer className="site-footer">
         <div className="footer-inner">
-          <div className="footer-note">
-            <span className="footer-star">✳</span>
-            <span>
-              Like what you see? Let&apos;s chat — <a href={`mailto:${profile.email}`}>{profile.email}</a>
-            </span>
-          </div>
           <div className="footer-credit">
             <span>Built with <span className="footer-heart">♥</span> and agents</span>
             <span className="footer-copy">© {profile.year}</span>
